@@ -1,50 +1,44 @@
-# Kriptografiya usullari — virtual laboratoriya
+# KriptoLab
 
-5-semestr «Kriptografiya usullari» fanining amaliy mashg'ulotlari uchun brauzerda ishlaydigan, serversiz (statik) o'quv ilovasi.
-Svelte 5 + Vite, Python — Pyodide (CPython → WebAssembly).
-
-## Tarkibi
-
-| Bo'lim | Mazmuni |
-|---|---|
-| 1-amaliy | Kriptografiyaning roli va qo'llanish sohalari: xavfsizlik xizmatlari, shifrlash sxemasi, «Alisa–Bobur–Eva» simulyatori, hashlib/hmac/secrets/base64 |
-| 2-amaliy | Kriptologiya asoslari: terminlar, shifrlar tasnifi daraxti, modulli arifmetika «soati», skitala, chastota tahlili, kalitlar fazosi, hujum turlari |
-| 3-amaliy | Sezar va Vigenere: Sezar g'ildiragi, Vigenere jadvali animatsiyasi, χ² va moslik indeksi bilan kriptoanaliz, sinf musobaqasi |
-| Deshifrlash ustaxonasi | 7 ta tarixiy uslubdagi shifrlangan xat; asboblar zanjiri (ko'zgu, Sezar g'ildiragi, Atbash, skitala, almashtirish jadvali, Vigenere diski) va lupalar (chastota, barcha siljishlar, moslik indeksi, Kasiski, ustunlar tahlili); zanjirni Python kodiga aylantirish |
-| Hisobot | Natijalarni JSON/matn ko'rinishida yuklab olish; o'qituvchi rejimida guruh jurnalini yig'ish |
-
-Har bir mashg'ulotda: dars rejasi (o'qituvchi uchun taymer bilan), nazariya, vizualizatsiyalar, ishlash uslubi,
-namunaviy amaliy ish, qiyinligi ortib boruvchi **5 ta topshiriq** (avtomatik tekshiruv, yordamlar, namunaviy yechim),
-nazorat testi va uyga vazifa. Yuqoridagi 🎓 tugma — o'qituvchi rejimi (yechimlar, izohlar, taymer).
+"Kriptografiya usullari" fani uchun virtual amaliy laboratoriya (5-semestr). Spetsifikatsiya:
+[docs/README.md](docs/README.md). Hozir **4-mavzu (Diffie-Hellman va RSA)** to'liq ishlaydi: 10 ta
+amaliy topshiriq, 10 ta laboratoriya asbobi, o'qituvchi paneli.
 
 ## Ishga tushirish
 
 ```bash
 npm install
-npm run dev        # ishlab chiqish
-npm run build      # dist/ — istalgan statik hostingga (GitHub Pages, Netlify, nginx, USB) joylanadi
-npm run verify     # barcha topshiriq yechimlari testlardan o'tishini va ustaxona xatlari ochilishini tekshiradi (python3 kerak)
+npm run dev          # http://localhost:3000
+# yoki ishlab chiqarish rejimi
+npm run build && npm start
 ```
 
-## Sekin internet va oflayn ishlash
+Ma'lumotlar bazasi (Turso Database — Rust'dagi SQLite) birinchi so'rovda `data/kriptolab.db`
+fayliga avtomatik yaratiladi. Boshqa joy: `KRIPTOLAB_DB=/yo'l/baza.db npm start`.
 
-- Boshlang'ich yuklama ~30 KB (gzip); darslar alohida yuklanadi; tashqi shrift va rasm yo'q.
-- Python muhiti (~5.3 MB) faqat birinchi marta kod ishga tushirilganda yuklanadi, progress ko'rsatiladi, uzilsa 3 marta qayta uriniladi
-  va Service Worker orqali keshda saqlanadi — keyingi safar internetsiz ishlaydi.
-- `micropip` orqali o'rnatilgan paketlar (masalan, `rsa`, `cryptography`) ham keshlanadi.
-- **Kompyuter sinfi uchun (internetsiz):** `npm run fetch-pyodide` — Pyodide fayllari `public/pyodide/` ga yuklanadi (~12 MB),
-  so'ng `npm run build`. Ilova lokal nusxani avtomatik aniqlaydi va CDN ga murojaat qilmaydi. Qo'shimcha paketlar:
-  `npm run fetch-pyodide -- cryptography`.
+## Tekshiruvlar
+
+```bash
+npm test             # kripto kutubxona + 10 topshiriqning "oltin javob" testlari (25 seed)
+npm run typecheck
+```
+
+## Foydalanish
+
+1. **O'qituvchi:** `/oqituvchi` → ro'yxatdan o'tish → "Yangi guruh" (nomi, talabalar soni).
+   Guruh sahifasida akkauntlar, dastlabki parollar, PIN lar (ochiq), progress matritsasi, CSV,
+   PIN ni tiklash. "4-mavzuni ko'rish" — laboratoriyani natija yozmasdan sinab ko'rish.
+2. **Talaba:** bosh sahifa → guruh → akkaunt → dastlabki parol + ism + PIN → `/lab/4`.
+   Keyingi safar: guruh → akkaunt → PIN.
 
 ## Tuzilma
 
 ```
-src/lib/python.js      Pyodide boshqaruvi (yuklash, kesh, Web Worker, micropip, to'xtatish)
-src/lib/pyworker.js    Python bajaruvchi worker + tekshiruv muhiti (check(...))
-src/lessons/aN/        N-amaliy: Lesson.svelte, tasks.js (topshiriqlar, testlar, yechimlar), vizual komponentlar
-src/lab/               Deshifrlash ustaxonasi: asboblar (tools.js), xatlar (missions.js)
-public/sw.js           Service Worker (kesh strategiyalari)
-scripts/               verify-tasks.mjs, verify-lab.mjs, fetch-pyodide.mjs
+app/                      sahifalar va API (server faqat baza bilan ishlaydi)
+components/lab/           laboratoriya oynasi, topshiriq kartasi, asboblar (devices/)
+content/mavzular/04/      10 ta topshiriq (params/check/golden), kod testlari, nazariya
+lib/crypto/               modPow, Evklid, Miller-Rabin, DH (RFC 3526), RSA, kodlash, PRNG
+lib/tasks/                topshiriq turlari, tekshiruv yordamchilari, seed
+lib/db/, lib/auth/        baza adapteri, sxema, sessiya, urinishlarni cheklash
+tests/                    Vitest
 ```
-
-Yangi topshiriq qo'shish: `tasks.js` ga obyekt (`starter`, `tests` — `check("tavsif", lambda: ...)` qatorlari, `solution`) qo'shing va `npm run verify` bilan tekshiring.

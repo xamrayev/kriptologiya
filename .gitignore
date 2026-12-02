@@ -1,4 +1,8 @@
 node_modules/
-dist/
-public/pyodide/
-.playwright-cli/
+.next/
+out/
+data/*.db*
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+.env*
