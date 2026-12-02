@@ -9,6 +9,7 @@ export function NewRoom() {
   const [busy, setBusy] = useState(false);
   return (
     <form
+      method="post"
       className="form card"
       onSubmit={async (e) => {
         e.preventDefault();

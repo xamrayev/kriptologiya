@@ -45,6 +45,7 @@ function FirstLogin({ acc }: { acc: PublicAccount }) {
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   return (
     <form
+      method="post"
       className="form card"
       onSubmit={async (e) => {
         e.preventDefault();
@@ -93,6 +94,7 @@ function PinLogin({ acc }: { acc: PublicAccount }) {
   const [busy, setBusy] = useState(false);
   return (
     <form
+      method="post"
       className="form card"
       onSubmit={async (e) => {
         e.preventDefault();

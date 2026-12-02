@@ -10,6 +10,7 @@ export function TeacherAuth() {
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   return (
     <form
+      method="post"
       className="form card"
       onSubmit={async (e) => {
         e.preventDefault();
