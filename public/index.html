@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KriptoChat</title>
+<style>
+  :root{
+    --bg:#0e1320; --panel:#141a29; --panel2:#1a2234; --panel3:#212b41; --line:#28324b;
+    --text:#e7ebf3; --muted:#8a94aa; --dim:#5d6780;
+    --accent:#36d4c3; --mine:#1d3557; --ok:#4fd08a; --bad:#ff5d6c; --warn:#ffb648; --violet:#b48cff;
+    --mono:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace; --r:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .mono{font-family:var(--mono)}
+  .muted{color:var(--muted)} .dim{color:var(--dim)} .ok{color:var(--ok)} .bad{color:var(--bad)}
+  .btn{padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel3)}
+  .btn:hover{border-color:var(--muted)} .btn:disabled{opacity:.45;cursor:default}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#06121a;font-weight:600}
+  .btn.small{padding:3px 9px;font-size:13px}
+  .inp{padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--bg);width:100%}
+  .inp:focus{outline:none;border-color:var(--accent)}
+  .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;background:var(--panel3);color:var(--muted)}
+
+  /* kirish */
+  #login{min-height:100%;display:grid;place-items:center;padding:16px}
+  .login-card{width:min(380px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;gap:12px}
+  .logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px}
+  .logo i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-style:normal;background:linear-gradient(135deg,var(--accent),#2a7bd6)}
+
+  /* asosiy oyna */
+  #app{display:none;height:100%;grid-template-rows:52px minmax(0,1fr)}
+  header{display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+  header .sp{flex:1}
+  .main{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:0}
+  .main.solving{grid-template-columns:250px minmax(0,1fr) minmax(360px,440px)}
+  aside.users{border-right:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:10px}
+  .u{display:grid;grid-template-columns:10px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+  .u:hover{background:var(--panel2)} .u.sel{background:var(--panel2);border-color:var(--line)}
+  .u .dot{width:8px;height:8px;border-radius:50%;background:var(--dim)} .u .dot.on{background:var(--ok)}
+  .u .sc{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .u .new{background:var(--bad);color:#fff;border-radius:10px;font-size:11px;padding:0 6px;margin-left:4px}
+  .section-t{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:6px 4px 8px}
+
+  section.chat{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
+  .chat-head{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
+  .thread{overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+  .empty{margin:auto;text-align:center;color:var(--muted);max-width:420px}
+  .msg{max-width:min(560px,85%);padding:10px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+  .msg.mine{align-self:flex-end;background:var(--mine);border-color:#2b4a74}
+  .msg.cur{border-color:var(--accent)}
+  .msg .meta{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin-bottom:6px;flex-wrap:wrap}
+  .msg .cipher{font-family:var(--mono);word-break:break-all;white-space:pre-wrap;color:#ffd79a}
+  .msg .plain{margin-top:6px}
+  .msg .foot{margin-top:8px;display:flex;gap:8px;align-items:center;font-size:12px;flex-wrap:wrap}
+
+  .compose{border-top:1px solid var(--line);background:var(--panel);padding:10px 14px;display:grid;gap:8px}
+  .compose .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .compose textarea{resize:vertical;min-height:44px}
+  .keyfields{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .keyfields label{font-size:12px;color:var(--muted)}
+  .keyfields input,.keyfields select{width:auto;max-width:130px}
+  .preview{font-family:var(--mono);font-size:12px;color:#ffd79a;word-break:break-all;min-height:16px}
+  .err{color:var(--bad);font-size:13px}
+
+  aside.solver{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:14px;display:none}
+  .main.solving aside.solver{display:block}
+  .solver h3{margin:0 0 4px;font-size:16px;display:flex;gap:8px;align-items:center}
+  .box{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:12px;word-break:break-all;white-space:pre-wrap;max-height:140px;overflow:auto}
+  .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:14px 0 6px}
+  .steps{display:grid;gap:6px}
+  .steps button{text-align:left;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2)}
+  .steps button:hover{border-color:var(--accent)}
+  .steps button b{color:var(--accent);margin-right:6px}
+  .ctrl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .ctrl .inp{width:auto;max-width:120px}
+  .out{margin-top:8px}
+  .cands{display:grid;gap:4px;margin-top:6px}
+  .cands button{display:grid;grid-template-columns:70px 1fr;gap:8px;text-align:left;padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);font-family:var(--mono);font-size:12px}
+  .cands button span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bars{display:grid;grid-template-columns:repeat(26,1fr);gap:2px;align-items:end;height:80px;margin-top:6px}
+  .bars div{background:var(--violet);border-radius:2px 2px 0 0;min-height:1px;position:relative}
+  .bars-l{display:grid;grid-template-columns:repeat(26,1fr);gap:2px;font-size:9px;text-align:center;color:var(--muted);font-family:var(--mono)}
+  table.t{border-collapse:collapse;font-size:12px;width:100%;margin-top:6px}
+  table.t td,table.t th{border:1px solid var(--line);padding:3px 6px;font-family:var(--mono)}
+  table.t tr.click{cursor:pointer} table.t tr.click:hover{background:var(--panel2)}
+  .result{width:100%;min-height:70px;resize:vertical;font-family:var(--mono);font-size:13px}
+  .fb{margin-top:8px;padding:8px 10px;border-radius:8px;font-size:13px}
+  .fb.ok{background:#4fd08a1a;border:1px solid #4fd08a55} .fb.bad{background:#ff5d6c14;border:1px solid #ff5d6c55}
+  .toast{position:fixed;right:16px;bottom:16px;background:var(--panel2);border:1px solid var(--accent);border-radius:10px;padding:10px 14px;opacity:0;transition:.3s;pointer-events:none}
+  .toast.show{opacity:1}
+  @media (max-width:900px){
+    .main,.main.solving{grid-template-columns:1fr}
+    aside.users{max-height:150px;border-right:0;border-bottom:1px solid var(--line)}
+    aside.solver{border-left:0;border-top:1px solid var(--line)}
+    #app{height:auto;min-height:100%}
+  }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form class="login-card" id="loginForm">
+    <div class="logo"><i>🔐</i>KriptoChat</div>
+    <p class="muted" style="margin:0">Shifrlangan xabarlar almashing va boshqalarning xabarlarini yeching. Har yechilgan xabar — ball.</p>
+    <input class="inp" id="nick" placeholder="Nikingiz (masalan, Sardor)" maxlength="20" autocomplete="off" required>
+    <button class="btn primary">Kirish</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</div>
+
+<div id="app">
+  <header>
+    <div class="logo"><i>🔐</i>KriptoChat</div>
+    <div class="sp"></div>
+    <span id="meInfo" class="muted"></span>
+    <button class="btn small" id="logout" title="Boshqa nik bilan kirish">Chiqish</button>
+  </header>
+  <div class="main" id="main">
+    <aside class="users">
+      <div class="section-t">Talabalar · reyting</div>
+      <div id="users"></div>
+    </aside>
+    <section class="chat">
+      <div class="chat-head" id="chatHead"><span class="muted">Chap tomondan talabani tanlang</span></div>
+      <div class="thread" id="thread"><div class="empty">Xabar yuborish uchun talabani tanlang. Sizga kelgan shifrlangan xabarni ochib, <b>"Yechish"</b> tugmasini bosing.</div></div>
+      <div class="compose" id="compose" style="display:none">
+        <div class="row">
+          <select class="inp" id="method" style="width:auto"></select>
+          <div class="keyfields" id="keyFields"></div>
+          <button class="btn small" id="randKey" type="button" title="Tasodifiy kalit">🎲</button>
+          <label class="muted" style="font-size:13px;display:flex;gap:6px;align-items:center">
+            <input type="checkbox" id="showKey"> kalitni ko'rsatish
+          </label>
+          <span class="pill" id="ptsInfo"></span>
+        </div>
+        <div class="row" style="align-items:stretch">
+          <textarea class="inp" id="text" placeholder="Xabar matni (lotin harflarida)" maxlength="300" style="flex:1"></textarea>
+          <button class="btn primary" id="send">Yuborish</button>
+        </div>
+        <div class="preview" id="preview"></div>
+        <div class="err" id="sendErr"></div>
+      </div>
+    </section>
+    <aside class="solver" id="solver"></aside>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import * as C from "./ciphers.js";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+  del: (k) => { try { localStorage.removeItem(k); } catch {} },
+};
+
+let token = store.get("kc_token");
+let S = { me: null, users: [], messages: [] };
+let peer = null;          // tanlangan suhbatdosh
+let solving = null;       // yechilayotgan xabar id
+let seen = new Set(JSON.parse(store.get("kc_seen") || "[]"));
+
+async function api(path, body) {
+  const r = await fetch(path, {
+    method: body ? "POST" : "GET",
+    headers: { "content-type": "application/json", "x-token": token ?? "" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { logout(); throw new Error(data.error); }
+  if (!r.ok) throw new Error(data.error || "Xato");
+  return data;
+}
+
+function toast(t) {
+  const el = $("toast");
+  el.textContent = t;
+  el.classList.add("show");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+/* ------------------------------ kirish ------------------------------ */
+$("loginForm").onsubmit = async (e) => {
+  e.preventDefault();
+  $("loginErr").textContent = "";
+  try {
+    const nick = $("nick").value.trim();
+    const saved = JSON.parse(store.get("kc_tokens") || "{}");
+    const r = await api("/api/join", { nick, token: saved[nick] });
+    saved[r.nick] = r.token;
+    store.set("kc_tokens", JSON.stringify(saved));
+    store.set("kc_token", r.token);
+    token = r.token;
+    start();
+  } catch (err) {
+    $("loginErr").textContent = err.message;
+  }
+};
+function logout() {
+  store.del("kc_token");
+  token = null;
+  $("app").style.display = "none";
+  $("login").style.display = "grid";
+}
+$("logout").onclick = logout;
+
+async function start() {
+  $("login").style.display = "none";
+  $("app").style.display = "grid";
+  await refresh();
+}
+
+/* ------------------------------ holat ------------------------------ */
+async function refresh() {
+  if (!token) return;
+  try {
+    const prevIds = new Set(S.messages.map((m) => m.id));
+    S = await api("/api/state");
+    const fresh = S.messages.filter((m) => m.to === S.me && !prevIds.has(m.id) && !seen.has(m.id));
+    if (prevIds.size && fresh.length) toast(`✉ ${fresh[0].from} sizga shifrlangan xabar yubordi`);
+    renderAll();
+  } catch {}
+}
+setInterval(refresh, 2500);
+
+function renderAll() {
+  const me = S.users.find((u) => u.nick === S.me);
+  $("meInfo").innerHTML = `<b>${esc(S.me)}</b> · ${me?.score ?? 0} ball · yechilgan: ${me?.solved ?? 0}`;
+  renderUsers();
+  renderThread();
+}
+
+function unread(nick) {
+  return S.messages.filter((m) => m.from === nick && m.to === S.me && !m.solved && !seen.has(m.id)).length;
+}
+
+function renderUsers() {
+  $("users").innerHTML = S.users
+    .map((u, i) => {
+      const me = u.nick === S.me;
+      const n = me ? 0 : unread(u.nick);
+      return `<div class="u ${u.nick === peer ? "sel" : ""}" data-nick="${esc(u.nick)}" ${me ? 'style="cursor:default"' : ""}>
+        <span class="dot ${u.online ? "on" : ""}"></span>
+        <span>${i + 1}. ${esc(u.nick)}${me ? ' <span class="dim">(siz)</span>' : ""}${n ? `<span class="new">${n}</span>` : ""}</span>
+        <span class="sc">${u.score}</span></div>`;
+    })
+    .join("");
+}
+$("users").onclick = (e) => {
+  const el = e.target.closest(".u");
+  if (!el || el.dataset.nick === S.me) return;
+  peer = el.dataset.nick;
+  $("compose").style.display = "grid";
+  renderUsers();
+  renderThread(true);
+};
+
+const keyText = (method, k) => {
+  if (!k || !Object.keys(k).length) return "";
+  return Object.entries(k).map(([a, b]) => `${a} = ${b}`).join(", ");
+};
+
+function renderThread(scroll) {
+  if (!peer) return;
+  const th = $("thread");
+  const atBottom = th.scrollHeight - th.scrollTop - th.clientHeight < 40;
+  const list = S.messages.filter((m) => (m.from === S.me && m.to === peer) || (m.from === peer && m.to === S.me)).sort((a, b) => a.id - b.id);
+  const u = S.users.find((x) => x.nick === peer);
+  $("chatHead").innerHTML = `<span class="dot" style="width:8px;height:8px;border-radius:50%;background:${u?.online ? "var(--ok)" : "var(--dim)"}"></span><b>${esc(peer)}</b><span class="muted">· ${u?.score ?? 0} ball</span>`;
+  th.innerHTML = list.length
+    ? list.map(msgHtml).join("")
+    : `<div class="empty">${esc(peer)} bilan hali xabar yo'q. Pastda usulni tanlab, shifrlangan xabar yuboring.</div>`;
+  if (scroll || atBottom) th.scrollTop = th.scrollHeight;
+}
+
+function msgHtml(m) {
+  const mine = m.from === S.me;
+  const meth = C.METHODS[m.method];
+  const keyLine = mine
+    ? `🔑 ${esc(keyText(m.method, m.key))} ${m.keyShown ? '<span class="pill">ko\'rsatilgan</span>' : '<span class="pill">yashirin</span>'}`
+    : m.keyShown
+      ? `🔑 kalit: ${esc(keyText(m.method, m.key))}`
+      : `🔒 kalit yashirin${m.method === "rsa" ? ` · ochiq kalit: ${esc(keyText(m.method, m.key))}` : ""}`;
+  let foot;
+  if (mine) foot = m.solved ? `<span class="ok">✔ ${esc(m.to)} yechdi (+${m.points} ball, ${m.attempts} xato)</span>` : `<span class="muted">⏳ yechilmagan · xato urinishlar: ${m.attempts}</span>`;
+  else foot = m.solved
+    ? `<span class="ok">✔ Siz yechdingiz: +${m.points} ball</span>`
+    : `<button class="btn small primary" data-solve="${m.id}">🧩 Yechish</button><span class="muted">xato urinishlar: ${m.attempts} · har xato −1 ball</span>`;
+  return `<div class="msg ${mine ? "mine" : ""} ${solving === m.id ? "cur" : ""}">
+    <div class="meta"><span class="pill">${meth.name} · ${meth.topic}-mavzu</span><span>${keyLine}</span></div>
+    <div class="cipher">${esc(m.cipher)}</div>
+    ${m.plain ? `<div class="plain">📝 ${esc(m.plain)}</div>` : ""}
+    <div class="foot">${foot}</div></div>`;
+}
+$("thread").onclick = (e) => {
+  const b = e.target.closest("[data-solve]");
+  if (b) openSolver(+b.dataset.solve);
+};
+
+/* ------------------------------ yuborish ------------------------------ */
+$("method").innerHTML = Object.entries(C.METHODS).map(([k, m]) => `<option value="${k}">${m.name} (${m.topic}-mavzu)</option>`).join("");
+let sendKey = C.randomKey("caesar");
+
+const KEY_UI = {
+  caesar: (k) => `<label>siljish k</label><input class="inp" data-k="k" type="number" min="1" max="25" value="${k.k}">`,
+  vigenere: (k) => `<label>kalit so'z</label><input class="inp" data-k="word" value="${esc(k.word)}">`,
+  affine: (k) => `<label>a</label><select class="inp" data-k="a">${C.AFFINE_A.map((a) => `<option ${a === +k.a ? "selected" : ""}>${a}</option>`).join("")}</select><label>b</label><input class="inp" data-k="b" type="number" min="0" max="25" value="${k.b}">`,
+  scytale: (k) => `<label>ustunlar d</label><input class="inp" data-k="d" type="number" min="2" max="12" value="${k.d}">`,
+  xor: (k) => `<label>kalit</label><input class="inp" data-k="word" value="${esc(k.word)}">`,
+  rsa: (k) => `<label>p</label><input class="inp" data-k="p" type="number" value="${k.p}"><label>q</label><input class="inp" data-k="q" type="number" value="${k.q}"><label>e</label><input class="inp" data-k="e" type="number" value="${k.e}">`,
+};
+function renderKeyFields() {
+  const m = $("method").value;
+  $("keyFields").innerHTML = KEY_UI[m](sendKey);
+  const [shown, hidden] = C.METHODS[m].points;
+  $("ptsInfo").textContent = `yechgan oladi: ${$("showKey").checked ? shown : hidden} ball`;
+  updatePreview();
+}
+function updatePreview() {
+  const m = $("method").value;
+  const err = C.checkKey(m, sendKey);
+  const t = $("text").value.trim();
+  $("sendErr").textContent = err ?? "";
+  $("preview").textContent = !err && t ? "→ " + C.encrypt(m, t, sendKey) : "";
+}
+$("keyFields").oninput = (e) => {
+  const k = e.target.dataset.k;
+  if (!k) return;
+  sendKey = { ...sendKey, [k]: e.target.type === "number" || e.target.tagName === "SELECT" ? +e.target.value : e.target.value };
+  updatePreview();
+};
+$("method").onchange = () => { sendKey = C.randomKey($("method").value); renderKeyFields(); };
+$("randKey").onclick = () => { sendKey = C.randomKey($("method").value); renderKeyFields(); };
+$("showKey").onchange = renderKeyFields;
+$("text").oninput = updatePreview;
+$("send").onclick = async () => {
+  try {
+    await api("/api/send", { to: peer, method: $("method").value, key: sendKey, keyShown: $("showKey").checked, text: $("text").value });
+    $("text").value = "";
+    sendKey = C.randomKey($("method").value);
+    renderKeyFields();
+    await refresh();
+    renderThread(true);
+    toast("Xabar yuborildi");
+  } catch (e) {
+    $("sendErr").textContent = e.message;
+  }
+};
+renderKeyFields();
+
+/* ------------------------------ yechish ------------------------------ */
+let G = {};          // joriy taxmin (kalit)
+let extra = "";      // qadamlar natijasi (jadval, ro'yxat)
+
+function openSolver(id) {
+  const m = S.messages.find((x) => x.id === id);
+  if (!m) return;
+  solving = id;
+  seen.add(id);
+  store.set("kc_seen", JSON.stringify([...seen]));
+  G = defaultGuess(m);
+  extra = "";
+  $("main").classList.add("solving");
+  renderSolver();
+  renderThread();
+  renderUsers();
+}
+
+function defaultGuess(m) {
+  switch (m.method) {
+    case "caesar": return { k: 0 };
+    case "vigenere": return { word: "" };
+    case "affine": return { a: 1, b: 0 };
+    case "scytale": return { d: 2 };
+    case "xor": return { word: "" };
+    case "rsa": return { n: m.key.n, e: m.key.e, p: "", q: "", phi: "", d: "" };
+  }
+}
+
+const cur = () => S.messages.find((x) => x.id === solving);
+
+function preview() {
+  const m = cur();
+  return m ? C.decrypt(m.method, m.cipher, G) : "";
+}
+
+function ctrlHtml(m) {
+  switch (m.method) {
+    case "caesar":
+      return `<div class="ctrl"><span>siljish k =</span><button class="btn small" data-d="k:-1">−</button><input class="inp" data-g="k" type="number" value="${G.k}" style="width:70px"><button class="btn small" data-d="k:1">+</button></div>`;
+    case "vigenere":
+      return `<div class="ctrl"><span>kalit so'z</span><input class="inp" data-g="word" value="${esc(G.word)}" style="max-width:180px"></div>`;
+    case "affine":
+      return `<div class="ctrl"><span>a</span><select class="inp" data-g="a">${C.AFFINE_A.map((a) => `<option ${a === +G.a ? "selected" : ""}>${a}</option>`).join("")}</select>
+        <span>b</span><button class="btn small" data-d="b:-1">−</button><input class="inp" data-g="b" type="number" value="${G.b}" style="width:60px"><button class="btn small" data-d="b:1">+</button></div>`;
+    case "scytale":
+      return `<div class="ctrl"><span>ustunlar d</span><button class="btn small" data-d="d:-1">−</button><input class="inp" data-g="d" type="number" value="${G.d}" style="width:60px"><button class="btn small" data-d="d:1">+</button></div>`;
+    case "xor":
+      return `<div class="ctrl"><span>kalit</span><input class="inp" data-g="word" value="${esc(G.word)}" style="max-width:180px"></div>`;
+    case "rsa":
+      return `<div class="ctrl"><span>n</span><input class="inp" value="${G.n}" disabled style="width:90px"><span>e</span><input class="inp" value="${G.e}" disabled style="width:60px"></div>
+        <div class="ctrl" style="margin-top:6px"><span>p</span><input class="inp" data-g="p" value="${G.p}" style="width:80px"><span>q</span><input class="inp" data-g="q" value="${G.q}" style="width:80px"></div>
+        <div class="ctrl" style="margin-top:6px"><span>φ(n)</span><input class="inp" data-g="phi" value="${G.phi}" style="width:100px"><span>d</span><input class="inp" data-g="d" value="${G.d}" style="width:100px"></div>`;
+  }
+}
+
+const STEPS = {
+  caesar: [["Harflar chastotasini ko'rsatish", "freq"], ["Eng ko'p uchragan harfni A deb faraz qilish", "maxA"], ["25 ta siljishning hammasini sinash (o'xshashlik bo'yicha)", "brute"]],
+  vigenere: [["Kalit uzunligini taxmin qilish (moslik indeksi)", "icLen"], ["Har ustun uchun siljishni topish (chastota)", "cols"]],
+  affine: [["Harflar chastotasini ko'rsatish", "freq"], ["312 ta (a, b) juftini sinash (o'xshashlik bo'yicha)", "brute"]],
+  scytale: [["d = 2 … 12 hammasini ko'rsatish", "brute"]],
+  xor: [["Baytlarni ko'rsatish (hex → o'nlik)", "bytes"], ["Taxminiy so'z bilan sinash (crib)", "crib"]],
+  rsa: [["n ni ko'paytuvchilarga ajratish (sinov bo'lish)", "factor"], ["φ(n) = (p − 1)(q − 1) ni hisoblash", "phi"], ["d = e⁻¹ mod φ(n) (Evklid algoritmi)", "d"]],
+};
+
+function renderSolver() {
+  const m = cur();
+  if (!m) return;
+  const meth = C.METHODS[m.method];
+  const [shown, hidden] = meth.points;
+  const steps = [...(m.keyShown ? [["Berilgan kalitni qo'llash", "apply"]] : []), ...STEPS[m.method]];
+  $("solver").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3>🧩 ${meth.name}</h3><button class="btn small" id="closeSolver">✕</button></div>
+    <div class="muted" style="font-size:13px">${esc(m.from)} dan · ${m.keyShown ? "kalit berilgan" : "kalit yashirin"} · ${Math.max(1, (m.keyShown ? shown : hidden) - m.attempts)} ball</div>
+    ${m.keyShown || m.method === "rsa" ? `<div class="lbl">${m.keyShown ? "Kalit" : "Ochiq kalit"}</div><div class="box">${esc(keyText(m.method, m.key))}</div>` : ""}
+    <div class="lbl">Shifrmatn</div><div class="box">${esc(m.cipher)}</div>
+    <div class="lbl">Tayyor qadamlar</div>
+    <div class="steps">${steps.map(([t, a], i) => `<button data-step="${a}"><b>${i + 1}</b>${t}</button>`).join("")}</div>
+    <div id="extra">${extra}</div>
+    <div class="lbl">Qiymatlarni o'zingiz o'zgartiring</div>
+    <div id="ctrl">${ctrlHtml(m)}</div>
+    <div class="lbl">Natija (tahrirlash mumkin)</div>
+    <textarea class="inp result" id="result"></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn primary" id="submit" ${m.solved ? "disabled" : ""}>Javobni yuborish</button></div>
+    <div id="fb"></div>`;
+  $("result").value = preview();
+}
+
+function setGuess(k, v) {
+  G = { ...G, [k]: v };
+  $("ctrl").innerHTML = ctrlHtml(cur());
+  $("result").value = preview();
+}
+
+$("solver").addEventListener("input", (e) => {
+  const k = e.target.dataset.g;
+  if (!k) return;
+  const numeric = ["k", "a", "b", "d", "p", "q", "phi"].includes(k);
+  G = { ...G, [k]: numeric && e.target.value !== "" ? +e.target.value : e.target.value };
+  $("result").value = preview();
+});
+
+$("solver").addEventListener("click", async (e) => {
+  const m = cur();
+  if (!m) return;
+  if (e.target.id === "closeSolver") {
+    solving = null;
+    $("main").classList.remove("solving");
+    renderThread();
+    return;
+  }
+  const d = e.target.dataset.d;
+  if (d) {
+    const [k, delta] = d.split(":");
+    let v = (+G[k] || 0) + +delta;
+    if (k === "k" || k === "b") v = C.mod(v, 26);
+    if (k === "d") v = Math.min(12, Math.max(2, v));
+    return setGuess(k, v);
+  }
+  const cand = e.target.closest("[data-set]");
+  if (cand) {
+    G = { ...G, ...JSON.parse(cand.dataset.set) };
+    $("ctrl").innerHTML = ctrlHtml(m);
+    $("result").value = preview();
+    return;
+  }
+  const step = e.target.closest("[data-step]")?.dataset.step;
+  if (step) return runStep(m, step);
+  if (e.target.id === "submit") {
+    try {
+      const r = await api("/api/solve", { id: m.id, answer: $("result").value });
+      if (r.ok) {
+        $("fb").innerHTML = `<div class="fb ok">✔ To'g'ri! +${r.points} ball</div>`;
+        toast(`✔ +${r.points} ball`);
+      } else {
+        $("fb").innerHTML = `<div class="fb bad">✗ Hali to'g'ri emas (${r.attempts}-xato). Kalitni o'zgartirib ko'ring.</div>`;
+      }
+      await refresh();
+      if (r.ok) $("submit").disabled = true;
+    } catch (err) {
+      $("fb").innerHTML = `<div class="fb bad">${esc(err.message)}</div>`;
+    }
+  }
+});
+
+function freqHtml(text) {
+  const c = C.letterCounts(text);
+  const max = Math.max(1, ...Object.values(c));
+  const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([l, n]) => `${l} (${n})`).join(", ");
+  return `<div class="bars">${[...C.ALPHA].map((l) => `<div style="height:${(c[l] / max) * 100}%" title="${l}: ${c[l]}"></div>`).join("")}</div>
+    <div class="bars-l">${[...C.ALPHA].map((l) => `<span>${l}</span>`).join("")}</div>
+    <div class="muted" style="font-size:12px;margin-top:4px">Eng ko'p: ${top}. O'zbek tilida eng ko'p uchraydigan harflar: A, I, O, R, N, L.</div>`;
+}
+
+const candList = (rows) =>
+  `<div class="cands">${rows.map((r) => `<button data-set='${esc(JSON.stringify(r.set))}'><span>${esc(r.label)}</span><span>${esc(r.text)}</span></button>`).join("")}</div>
+   <div class="dim" style="font-size:11px;margin-top:4px">Variantni bosing — u qiymatlarga qo'yiladi. Ro'yxat o'zbek tiliga o'xshashlik bo'yicha tartiblangan (qisqa matnda xato bo'lishi mumkin).</div>`;
+
+function runStep(m, step) {
+  const ct = m.cipher;
+  const show = (h) => { extra = `<div class="out">${h}</div>`; $("extra").innerHTML = extra; };
+  switch (`${m.method}:${step}`) {
+    case "caesar:apply": case "vigenere:apply": case "affine:apply": case "scytale:apply": case "xor:apply":
+      G = { ...m.key }; $("ctrl").innerHTML = ctrlHtml(m); $("result").value = preview();
+      return show(`<div class="muted">Kalit qo'llandi. Natijani tekshirib, javobni yuboring.</div>`);
+    case "rsa:apply":
+      G = { ...G, d: m.key.d }; $("ctrl").innerHTML = ctrlHtml(m); $("result").value = preview();
+      return show(`<div class="muted">d = ${m.key.d} qo'llandi: har son uchun m = cᵈ mod n.</div>`);
+    case "caesar:freq": case "affine:freq":
+      return show(freqHtml(ct));
+    case "caesar:maxA": {
+      const c = C.letterCounts(ct);
+      const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0][0];
+      const k = C.ALPHA.indexOf(top);
+      setGuess("k", k);
+      return show(`<div class="muted">Eng ko'p harf: <b>${top}</b>. Agar u A bo'lsa, siljish k = ${top} − A = ${k}. Natija ma'nosiz bo'lsa, ikkinchi eng ko'p harfni sinang (−/+ tugmalari).</div>`);
+    }
+    case "caesar:brute": {
+      const rows = Array.from({ length: 25 }, (_, i) => i + 1)
+        .map((k) => ({ k, text: C.decrypt("caesar", ct, { k }) }))
+        .sort((a, b) => C.chi2(a.text) - C.chi2(b.text))
+        .map((r) => ({ label: `k = ${r.k}`, text: r.text, set: { k: r.k } }));
+      return show(candList(rows.slice(0, 8)));
+    }
+    case "affine:brute": {
+      const rows = [];
+      for (const a of C.AFFINE_A) for (let b = 0; b < 26; b++) rows.push({ a, b, text: C.decrypt("affine", ct, { a, b }) });
+      rows.sort((x, y) => C.chi2(x.text) - C.chi2(y.text));
+      return show(candList(rows.slice(0, 8).map((r) => ({ label: `a=${r.a} b=${r.b}`, text: r.text, set: { a: r.a, b: r.b } }))));
+    }
+    case "scytale:brute": {
+      const rows = Array.from({ length: 11 }, (_, i) => i + 2)
+        .filter((d) => ct.length % d === 0)
+        .map((d) => ({ label: `d = ${d}`, text: C.decrypt("scytale", ct, { d }), set: { d } }));
+      return show(candList(rows) + `<div class="dim" style="font-size:11px">Faqat shifrmatn uzunligi (${ct.length}) ga bo'linadigan d lar ko'rsatildi.</div>`);
+    }
+    case "vigenere:icLen": {
+      const L = C.lettersOnly(ct);
+      const rows = [];
+      for (let len = 1; len <= 8; len++) {
+        const cols = Array.from({ length: len }, (_, j) => [...L].filter((_, i) => i % len === j).join(""));
+        rows.push({ len, ic: cols.reduce((s, c) => s + C.ic(c), 0) / len, per: Math.floor(L.length / len) });
+      }
+      const best = rows.slice(1).reduce((a, b) => (b.ic > a.ic ? b : a), rows[1]);
+      vigLen = best.len;
+      return show(`<table class="t"><tr><th>uzunlik</th><th>o'rtacha IC</th><th>ustunda harf</th></tr>${rows
+        .map((r) => `<tr class="click" data-len="${r.len}" ${r.len === best.len ? 'style="background:#36d4c322"' : ""}><td>${r.len}</td><td>${r.ic.toFixed(3)}</td><td>${r.per}</td></tr>`)
+        .join("")}</table><div class="muted" style="font-size:12px;margin-top:4px">O'zbek matnida IC ≈ 0,06, tasodifiy matnda ≈ 0,038. Eng katta IC: uzunlik <b>${best.len}</b> (qatorni bosib boshqasini tanlash mumkin). Qisqa xabarda bu taxmin ishonchsiz.</div>`);
+    }
+    case "vigenere:cols": {
+      const L = C.lettersOnly(ct);
+      const len = vigLen || 3;
+      let word = "";
+      const info = [];
+      for (let j = 0; j < len; j++) {
+        const col = [...L].filter((_, i) => i % len === j).join("");
+        let best = 0, bestS = Infinity;
+        for (let s = 0; s < 26; s++) {
+          const sc = C.chi2(C.decrypt("caesar", col, { k: s }));
+          if (sc < bestS) { bestS = sc; best = s; }
+        }
+        word += C.ALPHA[best];
+        info.push(`${j + 1}-ustun (${col.length} harf) → ${C.ALPHA[best]}`);
+      }
+      setGuess("word", word);
+      return show(`<div class="muted" style="font-size:12px">Kalit uzunligi ${len}. Har ustun alohida Sezar deb qaraldi:<br>${info.join("<br>")}<br>Taxminiy kalit: <b>${word}</b>. Ba'zi harflar xato bo'lishi mumkin — kalit so'zni qo'lda tuzating.</div>`);
+    }
+    case "xor:bytes": {
+      const b = C.hexToBytes(ct);
+      return show(`<table class="t"><tr><th>hex</th>${b.slice(0, 16).map((x) => `<td>${x.toString(16).toUpperCase().padStart(2, "0")}</td>`).join("")}</tr><tr><th>10</th>${b.slice(0, 16).map((x) => `<td>${x}</td>`).join("")}</tr></table>
+        <div class="muted" style="font-size:12px;margin-top:4px">${b.length} bayt. Shifrlash: C = P ⊕ K (kalit takrorlanadi). Demak K = C ⊕ P — ochiq matndagi bitta so'zni taxmin qilsangiz, kalit bo'lagini topasiz.</div>`);
+    }
+    case "xor:crib": {
+      const word = prompt("Xabarda bo'lishi mumkin bo'lgan so'z (masalan: SALOM, salom, va):", "salom");
+      if (!word) return;
+      const cb = C.hexToBytes(ct), wb = [...new TextEncoder().encode(word)];
+      const rows = [];
+      for (let i = 0; i + wb.length <= cb.length; i++) {
+        const frag = wb.map((x, j) => x ^ cb[i + j]);
+        const txt = String.fromCharCode(...frag);
+        const printable = frag.every((x) => x >= 32 && x < 127);
+        if (printable) rows.push(`<tr><td>${i}</td><td>${esc(txt)}</td></tr>`);
+      }
+      return show(rows.length
+        ? `<div class="muted" style="font-size:12px">"${esc(word)}" so'zini har o'ringa qo'yganda chiqadigan kalit bo'laklari (faqat o'qiladiganlari). Ma'noli bo'lakni toping — bu kalitning bir qismi; uni kalit maydoniga yozib sinang.</div><table class="t"><tr><th>o'rin</th><th>kalit bo'lagi</th></tr>${rows.join("")}</table>`
+        : `<div class="muted">O'qiladigan bo'lak chiqmadi. Boshqa so'z yoki katta/kichik harfni sinang.</div>`);
+    }
+    case "rsa:factor": {
+      const n = +m.key.n;
+      const p = C.smallestFactor(n);
+      G = { ...G, p, q: n / p }; $("ctrl").innerHTML = ctrlHtml(m); $("result").value = preview();
+      return show(`<div class="muted">√n ≈ ${Math.floor(Math.sqrt(n))} gacha bo'lib ko'rildi: <b>${n} = ${p} × ${n / p}</b>. Katta n (2048 bit) da bu amalda imkonsiz.</div>`);
+    }
+    case "rsa:phi": {
+      if (!(+G.p > 1 && +G.q > 1)) return show(`<div class="bad">Avval p va q ni toping.</div>`);
+      const phi = (+G.p - 1) * (+G.q - 1);
+      G = { ...G, phi }; $("ctrl").innerHTML = ctrlHtml(m); $("result").value = preview();
+      return show(`<div class="muted">φ(n) = (${G.p} − 1)(${G.q} − 1) = <b>${phi}</b></div>`);
+    }
+    case "rsa:d": {
+      if (!(+G.phi > 1)) return show(`<div class="bad">Avval φ(n) ni hisoblang.</div>`);
+      const d = C.modInv(+m.key.e, +G.phi);
+      if (d === null) return show(`<div class="bad">e va φ(n) o'zaro tub emas — p, q ni tekshiring.</div>`);
+      G = { ...G, d }; $("ctrl").innerHTML = ctrlHtml(m); $("result").value = preview();
+      return show(`<div class="muted">e·d ≡ 1 (mod φ): ${m.key.e} · <b>${d}</b> mod ${G.phi} = 1. Endi har son uchun m = cᵈ mod n — natija pastda.</div>`);
+    }
+  }
+}
+let vigLen = 0;
+$("solver").addEventListener("click", (e) => {
+  const tr = e.target.closest("[data-len]");
+  if (!tr) return;
+  vigLen = +tr.dataset.len;
+  [...tr.parentElement.children].forEach((x) => (x.style.background = ""));
+  tr.style.background = "#36d4c322";
+});
+
+if (token) start();
+</script>
+</body>
+</html>

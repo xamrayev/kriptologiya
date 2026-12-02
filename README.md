@@ -1,44 +1,28 @@
-# KriptoLab
+# KriptoChat
 
-"Kriptografiya usullari" fani uchun virtual amaliy laboratoriya (5-semestr). Spetsifikatsiya:
-[docs/README.md](docs/README.md). Hozir **4-mavzu (Diffie-Hellman va RSA)** to'liq ishlaydi: 10 ta
-amaliy topshiriq, 10 ta laboratoriya asbobi, o'qituvchi paneli.
-
-## Ishga tushirish
+Talabalar uchun shifrlangan xabarlar messenjeri ("Kriptografiya usullari" fani).
 
 ```bash
-npm install
-npm run dev          # http://localhost:3000
-# yoki ishlab chiqarish rejimi
-npm run build && npm start
+node server.mjs          # Node.js 20+ kerak, boshqa hech narsa o'rnatilmaydi
 ```
 
-Ma'lumotlar bazasi (Turso Database — Rust'dagi SQLite) birinchi so'rovda `data/kriptolab.db`
-fayliga avtomatik yaratiladi. Boshqa joy: `KRIPTOLAB_DB=/yo'l/baza.db npm start`.
+Server ekranga ikki manzil chiqaradi: `http://localhost:3000` (shu kompyuter) va
+`http://<IP>:3000` (sinfdagi boshqa kompyuterlar). Port: `PORT=8080 node server.mjs`.
 
-## Tekshiruvlar
+- **Kirish:** faqat nik. Nik shu brauzerga bog'lanadi, boshqa odam uni ololmaydi.
+- **Yuborish:** talabani tanlang → usul → kalit (🎲 tasodifiy) → "kalitni ko'rsatish" (oson, kam ball) yoki yashirin (buzish kerak, ko'p ball).
+- **Yechish:** kelgan xabarda "🧩 Yechish" → tayyor qadamlar tugmalari yoki qiymatlarni qo'lda o'zgartirish → "Javobni yuborish". Har xato urinish −1 ball (eng kami 1).
 
-```bash
-npm test             # kripto kutubxona + 10 topshiriqning "oltin javob" testlari (25 seed)
-npm run typecheck
-```
+| Usul | Mavzu | Ball (kalit ko'rsatilgan / yashirin) |
+|---|---|---|
+| Sezar | 3 | 1 / 3 |
+| Affin | 2 | 2 / 4 |
+| Skitala | 2 | 2 / 4 |
+| Vigenere | 3 | 2 / 6 |
+| XOR | 1 | 2 / 5 |
+| RSA | 4 | 3 / 6 |
 
-## Foydalanish
+Ma'lumotlar `data.json` faylida. Hammasini tozalash: serverni to'xtatib, `data.json` ni o'chiring.
 
-1. **O'qituvchi:** `/oqituvchi` → ro'yxatdan o'tish → "Yangi guruh" (nomi, talabalar soni).
-   Guruh sahifasida akkauntlar, dastlabki parollar, PIN lar (ochiq), progress matritsasi, CSV,
-   PIN ni tiklash. "4-mavzuni ko'rish" — laboratoriyani natija yozmasdan sinab ko'rish.
-2. **Talaba:** bosh sahifa → guruh → akkaunt → dastlabki parol + ism + PIN → `/lab/4`.
-   Keyingi safar: guruh → akkaunt → PIN.
-
-## Tuzilma
-
-```
-app/                      sahifalar va API (server faqat baza bilan ishlaydi)
-components/lab/           laboratoriya oynasi, topshiriq kartasi, asboblar (devices/)
-content/mavzular/04/      10 ta topshiriq (params/check/golden), kod testlari, nazariya
-lib/crypto/               modPow, Evklid, Miller-Rabin, DH (RFC 3526), RSA, kodlash, PRNG
-lib/tasks/                topshiriq turlari, tekshiruv yordamchilari, seed
-lib/db/, lib/auth/        baza adapteri, sxema, sessiya, urinishlarni cheklash
-tests/                    Vitest
-```
+Fayllar: `server.mjs` (server), `public/index.html` (sahifa), `public/ciphers.js` (shifrlar —
+brauzer ham, server ham ishlatadi).
